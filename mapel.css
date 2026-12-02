@@ -126,3 +126,49 @@ html[data-theme=light] .mapel-full{ color:#5b5244; }
     .mapel-card::after{ opacity:1; }
 }
 html[data-theme=light] .mapel-card:hover h3{ color:#f2c14e; }
+
+/* Kotak guru di halaman mata pelajaran */
+.guru-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(230px, 1fr));
+    gap:14px;
+    margin:18px 0 26px;
+}
+
+.guru-card{
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+    padding:18px 20px;
+    background:rgba(26,22,18,.8);
+    border:1px solid #3a3329;
+    border-left:3px solid #f2c14e;
+    border-radius:12px;
+    transition:.3s;
+}
+
+.guru-card:hover{
+    border-color:#f2c14e;
+    transform:translateY(-4px);
+}
+
+.guru-label{
+    font-size:11px;
+    letter-spacing:.08em;
+    color:#f2c14e;
+}
+
+.guru-nama{
+    font-size:18px;
+    font-weight:600;
+}
+
+a.guru-card{
+    color:inherit;
+    text-decoration:none;
+    position:relative;
+}
+.guru-card .guru-count{
+    align-self:flex-start;
+    margin-top:6px;
+}

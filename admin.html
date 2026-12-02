@@ -293,6 +293,11 @@ a.back:hover{
                 <select id="postSubject"></select>
             </div>
 
+            <div id="guruWrap" class="hidden">
+                <label>Tugas Guru</label>
+                <select id="postGuru"></select>
+            </div>
+
             <label>Judul</label>
             <input type="text" id="postTitle" required placeholder="Contoh: Ekskul Badminton">
 
@@ -361,6 +366,22 @@ const fileCountInfo = document.getElementById('fileCountInfo');
 const postCategory = document.getElementById('postCategory');
 const postSubject = document.getElementById('postSubject');
 const subjectWrap = document.getElementById('subjectWrap');
+const guruWrap = document.getElementById('guruWrap');
+const postGuru = document.getElementById('postGuru');
+
+// Pilihan guru muncul otomatis kalau mapel yang dipilih punya daftar guru (lihat GURU_MAPEL di mapel.js)
+function refreshGuruOptions(){
+    const gurus = getMapelList(postCategory.value) ? getGuruList(postCategory.value, postSubject.value) : [];
+    if(gurus.length === 0){
+        guruWrap.classList.add('hidden');
+        postGuru.innerHTML = '';
+        return;
+    }
+    postGuru.innerHTML = gurus
+        .map(g => `<option value="${escAdm(g.slug)}">${escAdm(g.label + ' – ' + g.nama)}</option>`)
+        .join('') + '<option value="">Tanpa guru (umum untuk mapel ini)</option>';
+    guruWrap.classList.remove('hidden');
+}
 
 // Pilihan mata pelajaran muncul hanya untuk kategori Semester 1-6
 function refreshSubjectOptions(){
@@ -369,6 +390,7 @@ function refreshSubjectOptions(){
         subjectWrap.classList.add('hidden');
         postSubject.innerHTML = '';
         postSubject.required = false;
+        refreshGuruOptions();
         return;
     }
     postSubject.innerHTML = list
@@ -377,7 +399,9 @@ function refreshSubjectOptions(){
         .join('');
     postSubject.required = true;
     subjectWrap.classList.remove('hidden');
+    refreshGuruOptions();
 }
+postSubject.addEventListener('change', refreshGuruOptions);
 postCategory.addEventListener('change', refreshSubjectOptions);
 refreshSubjectOptions();
 
@@ -527,7 +551,7 @@ uploadForm.addEventListener('submit', async (e) => {
                 title,
                 description,
                 category,
-                subject: getMapelList(category) ? postSubject.value : null,
+                subject: getMapelList(category) ? (postSubject.value + (postGuru.value && !guruWrap.classList.contains('hidden') ? GURU_SEP + postGuru.value : '')) : null,
                 media_url: null,
                 media_type: (files.length > 0 || ytId) ? null : 'text'
             })
