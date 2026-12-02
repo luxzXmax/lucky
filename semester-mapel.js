@@ -22,32 +22,15 @@ async function loadSemesterPage(category){
     if(slug){
         const mapel = slug === 'umum' ? MAPEL_UMUM : list.find(m => m.slug === slug);
         if(mapel){
-            const guruList = getGuruList(category, mapel.slug);
-            const guruSlug = new URLSearchParams(location.search).get('guru');
-            const guru = guruList.find(g => g.slug === guruSlug);
-            const pageUrl = location.pathname.split('/').pop() || '';
-            const mapelUrl = pageUrl + '?mapel=' + encodeURIComponent(mapel.slug);
-
-            // ----- Tampilan 3: tugas milik satu guru -----
-            if(guru){
-                container.innerHTML = `
-                    <a class="mapel-back" href="${escapeMapelHtml(mapelUrl)}">← ${escapeMapelHtml(mapel.nama)}</a>
-                    <h2 class="mapel-title">${escapeMapelHtml(mapel.nama)} · ${escapeMapelHtml(guru.nama)}</h2>
-                    <div id="subjectPosts"><div class="empty-note">Memuat...</div></div>
-                `;
-                await loadCategoryPosts(category, mapel.slug + GURU_SEP + guru.slug, 'subjectPosts');
-                return;
-            }
-
+            const guruList = (typeof GURU_MAPEL !== 'undefined' && GURU_MAPEL[category] && GURU_MAPEL[category][mapel.slug]) || [];
             const guruHtml = guruList.length ? `
                 <div class="guru-grid">${guruList.map(g => `
-                    <a class="guru-card" data-guru="${escapeMapelHtml(g.slug)}"
-                       href="${escapeMapelHtml(mapelUrl + '&guru=' + encodeURIComponent(g.slug))}">
+                    <div class="guru-card">
                         <span class="guru-label">${escapeMapelHtml(g.label)}</span>
                         <span class="guru-nama">${escapeMapelHtml(g.nama)}</span>
-                        <span class="mapel-count zero guru-count" hidden></span>
-                    </a>`).join('')}
+                    </div>`).join('')}
                 </div>` : '';
+            const pageUrl = location.pathname.split('/').pop() || '';
             container.innerHTML = `
                 <a class="mapel-back" href="${escapeMapelHtml(pageUrl)}">← Semua mata pelajaran</a>
                 <h2 class="mapel-title">${escapeMapelHtml(mapel.nama)}</h2>
@@ -55,30 +38,7 @@ async function loadSemesterPage(category){
                 ${guruHtml}
                 <div id="subjectPosts"><div class="empty-note">Memuat...</div></div>
             `;
-
-            if(guruList.length){
-                // jumlah tugas per guru (menyusul setelah kotak tampil)
-                supabaseClient.from('posts').select('subject')
-                    .eq('category', category).like('subject', mapel.slug + GURU_SEP + '%')
-                    .then(({ data }) => {
-                        const counts = {};
-                        (data || []).forEach(p => { const g = splitSubject(p.subject).guru; counts[g] = (counts[g] || 0) + 1; });
-                        container.querySelectorAll('.guru-card').forEach(card => {
-                            const n = counts[card.dataset.guru] || 0;
-                            const badge = card.querySelector('.guru-count');
-                            badge.textContent = n + ' tugas';
-                            badge.classList.toggle('zero', n === 0);
-                            badge.hidden = false;
-                        });
-                    });
-            }
-
             await loadCategoryPosts(category, slug, 'subjectPosts');
-            // Mapel dengan daftar guru: kotak guru adalah isi utamanya, jadi catatan "belum ada" disembunyikan
-            if(guruList.length){
-                const note = container.querySelector('#subjectPosts > .empty-note');
-                if(note) note.remove();
-            }
             return;
         }
         // slug tidak dikenal -> jatuh ke daftar mapel
@@ -110,7 +70,7 @@ async function loadSemesterPage(category){
 
         const counts = {};
         data.forEach(p => {
-            const key = splitSubject(p.subject).mapel || 'umum';
+            const key = p.subject || 'umum';
             counts[key] = (counts[key] || 0) + 1;
         });
 
