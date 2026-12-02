@@ -38,17 +38,32 @@ const MAPEL_PER_SEMESTER = {
 };
 
 // Daftar guru per mata pelajaran, tampil sebagai kotak di halaman mapel.
-// Format: semesterN -> slug mapel -> [ { label, nama } ]
-// Tambah/ubah guru cukup edit di sini. Semester lain bisa ditambah dengan cara yang sama.
+// Format: semesterN -> slug mapel -> [ { slug, label, nama } ]
+// Tambah/ubah guru cukup edit di sini (slug = huruf kecil tanpa spasi, jangan diubah
+// setelah ada postingan). Semester lain bisa ditambah dengan cara yang sama.
+// Di admin, pilihan guru muncul otomatis untuk mapel yang punya daftar guru.
 const GURU_MAPEL = {
     semester1: {
         'dpk-tjkt': [
-            { label: 'DPK', nama: 'Pak Kingone' },
-            { label: 'DPK', nama: 'Pak Eko' },
-            { label: 'DPK', nama: 'Bu Farida' }
+            { slug: 'pak-kingone', label: 'DPK', nama: 'Pak Kingone' },
+            { slug: 'pak-eko',     label: 'DPK', nama: 'Pak Eko' },
+            { slug: 'bu-farida',   label: 'DPK', nama: 'Bu Farida' }
         ]
     }
 };
+
+// Postingan milik guru disimpan di kolom subject sebagai  "slug-mapel~slug-guru"
+// (contoh: dpk-tjkt~pak-eko), jadi database tidak perlu diubah.
+const GURU_SEP = '~';
+
+function getGuruList(category, mapelSlug){
+    return (GURU_MAPEL[category] && GURU_MAPEL[category][mapelSlug]) || [];
+}
+
+function splitSubject(subject){
+    const parts = String(subject || '').split(GURU_SEP);
+    return { mapel: parts[0], guru: parts[1] || null };
+}
 
 // Untuk postingan yang tidak punya mapel (termasuk postingan lama sebelum fitur ini ada)
 const MAPEL_UMUM = { slug: 'umum', nama: 'Umum / Lainnya', lengkap: 'Tugas di luar mata pelajaran' };
@@ -57,11 +72,17 @@ function getMapelList(category){
     return MAPEL_PER_SEMESTER[category] || null;
 }
 
-function getMapelNama(category, slug){
+function getMapelNama(category, subject){
+    const { mapel: slug, guru } = splitSubject(subject);
     if(!slug || slug === 'umum') return MAPEL_UMUM.nama;
     const list = getMapelList(category) || [];
     const m = list.find(x => x.slug === slug);
-    return m ? m.nama : slug;
+    let nama = m ? m.nama : slug;
+    if(guru){
+        const g = getGuruList(category, slug).find(x => x.slug === guru);
+        nama += ' · ' + (g ? g.nama : guru);
+    }
+    return nama;
 }
 
 // Gambar yang muncul saat kartu mapel disentuh/di-hover.
